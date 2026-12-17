@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AirPoint demo site</title>
+<style>
+  :root { color-scheme: light; --blue: #0a4fd1; --amber: #ffc21a; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; margin: 0; padding: 24px; background: #f4f7ff; color: #0b1230; line-height: 1.5; }
+  h1 { margin: 0 0 4px; color: var(--blue); }
+  p.lead { margin-top: 0; color: #4a5680; }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; margin: 18px 0; }
+  .pad { flex: 1 1 160px; min-height: 96px; border-radius: 16px; background: #fff; border: 2px solid #d5deff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; font-weight: 600; }
+  .pad b { font-size: 30px; color: var(--blue); }
+  button, input { font: inherit; padding: 10px 16px; border-radius: 10px; border: 1px solid #b9c6f5; }
+  button { background: var(--blue); color: #fff; border-color: var(--blue); }
+  input { min-width: 240px; }
+  .menu { position: fixed; background: #fff; border: 1px solid #b9c6f5; border-radius: 10px; padding: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.2); display: none; }
+  .menu button { display: block; width: 100%; text-align: left; background: #fff; color: #0b1230; border: 0; }
+  .long p { max-width: 62ch; }
+</style>
+</head>
+<body>
+<h1>AirPoint demo site</h1>
+<p class="lead">This page includes <code>airpoint-bridge.js</code>, so AirPoint can point at, click, double-click, right-click, scroll, zoom and type in it.</p>
+
+<div class="row">
+  <div class="pad" id="padClick" data-airpoint="target" data-airpoint-name="Click pad"><span>Click me</span><b id="nClick">0</b></div>
+  <div class="pad" id="padDbl" data-airpoint="target" data-airpoint-name="Double-click pad"><span>Double-click me</span><b id="nDbl">0</b></div>
+  <div class="pad" id="padCtx" data-airpoint="target" data-airpoint-name="Right-click pad"><span>Right-click me</span><b id="nCtx">0</b></div>
+</div>
+
+<div class="row">
+  <input id="name" placeholder="Type here with the on-screen keyboard">
+  <button id="hello">Say hello</button>
+  <a href="#long">Jump to the long text</a>
+</div>
+<p id="out" aria-live="polite"></p>
+
+<div class="menu" id="menu"><button id="m1">Custom menu: item one</button><button id="m2">Custom menu: item two</button></div>
+
+<div class="long" id="long">
+  <h2>Long text (scroll with two fingers)</h2>
+  <p>Slide two fingers up or down to scroll this page. Spread them apart to zoom in, bring them together to zoom out.</p>
+  <p>Pinch your thumb and index finger to click. Pinch twice quickly for a double click. Pinch your thumb and middle finger for a right click. Pinch, hold and move to drag.</p>
+  <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+  <p>Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
+  <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.</p>
+  <p>Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.</p>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const bump = id => { $(id).textContent = +$(id).textContent + 1; };
+  $('padClick').addEventListener('click', () => bump('nClick'));
+  $('padDbl').addEventListener('dblclick', () => bump('nDbl'));
+  $('padCtx').addEventListener('contextmenu', e => { e.preventDefault(); bump('nCtx'); });   // the page handles it itself
+  $('hello').addEventListener('click', () => { $('out').textContent = 'Hello, ' + ($('name').value || 'world') + '!'; });
+  // a custom context menu on the page background (the page cancels the event, AirPoint stays out of the way)
+  document.addEventListener('contextmenu', e => {
+    if (e.target.closest('#padCtx')) return;
+    e.preventDefault();
+    const m = $('menu'); m.style.left = e.clientX + 'px'; m.style.top = e.clientY + 'px'; m.style.display = 'block';
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('#menu')) $('menu').style.display = 'none'; });
+  $('m1').addEventListener('click', () => { $('out').textContent = 'Custom menu item one'; $('menu').style.display = 'none'; });
+  $('m2').addEventListener('click', () => { $('out').textContent = 'Custom menu item two'; $('menu').style.display = 'none'; });
+
+  // Load the bridge and allow the AirPoint page that is hosting this one.
+  // On your own pages simply write:  <script src="airpoint-bridge.js" data-allow="http://localhost"><\/script>
+  const s = document.createElement('script');
+  s.src = 'airpoint-bridge.js';
+  s.dataset.allow = location.origin;
+  document.head.appendChild(s);
+</script>
+</body>
+</html>

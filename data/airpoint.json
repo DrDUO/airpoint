@@ -1,0 +1,26 @@
+{
+    "settings": {
+        "smooth": 0.5,
+        "snap": 0.5,
+        "anchor": "knuckle",
+        "trackpad": true,
+        "joy": false,
+        "joyspd": 1,
+        "dz": 0.15,
+        "pinch": 0.3,
+        "hold": 0.35,
+        "dbl": 0.4,
+        "dwell": true,
+        "knock": false,
+        "kw": 2,
+        "ks": 0.65,
+        "speak": true,
+        "fast": true,
+        "theme": "dark"
+    },
+    "_meta": {
+        "updated": 1797473587,
+        "app": "AirPoint",
+        "version": 2
+    }
+}

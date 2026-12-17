@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Dosumu Ololade">
+<meta name="description" content="AirPoint 3D framework and architecture: a seven-layer model from webcam to gesture-driven interface.">
+<title>AirPoint · 3D Framework &amp; Architecture</title>
+<link rel="icon" type="image/png" href="../../assets/img/favicon.png">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #050a1c; --ink: #eef2ff; --mut: #9aa6cf; --line: rgba(255,255,255,.14);
+    --blue: #2f7bff; --amber: #ffc21a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1;
+    background: radial-gradient(900px 600px at 25% 20%, rgba(10,79,209,.45), transparent 60%), radial-gradient(700px 500px at 85% 90%, rgba(255,194,26,.18), transparent 60%); }
+
+  .wrap { display: grid; grid-template-columns: minmax(250px, 22%) 1fr minmax(320px, 27%); height: 100vh; gap: 0; }
+
+  /* left: title + controls */
+  .left { padding: 28px 26px; display: flex; flex-direction: column; gap: 18px; }
+  .logo { width: max-content; }
+  .logo img { height: 46px; display: block; }
+  h1 { font-size: 30px; line-height: 1.12; margin: 6px 0 0; letter-spacing: -.5px; }
+  .sub { color: var(--mut); font-size: 14px; line-height: 1.5; margin: 0; max-width: 34ch; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; }
+  button { font: inherit; color: var(--ink); background: rgba(255,255,255,.08); border: 1px solid var(--line); padding: 8px 14px; border-radius: 10px; cursor: pointer; }
+  button[aria-pressed=true] { background: linear-gradient(135deg, var(--blue), #0a4fd1); border-color: transparent; }
+  button:focus-visible, .li:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  .legend { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
+  .li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; border: 1px solid transparent; cursor: pointer; font-size: 13px; text-align: left; background: none; }
+  .li:hover { background: rgba(255,255,255,.06); }
+  .li.on { border-color: var(--c); background: rgba(255,255,255,.07); }
+  .li i { width: 12px; height: 12px; border-radius: 4px; background: var(--c); flex: none; }
+  .hint { font-size: 12px; color: var(--mut); }
+
+  /* centre: the 3D scene */
+  .stage { position: relative; perspective: 1900px; display: grid; place-items: center; cursor: grab; touch-action: none; user-select: none; }
+  .stage.drag { cursor: grabbing; }
+  .rig { position: relative; width: 600px; height: 360px; transform-style: preserve-3d; margin-top: 170px; }
+  .stack { position: absolute; inset: 0; transform-style: preserve-3d;
+    transform: rotateX(var(--rx, 58deg)) rotateZ(var(--rz, -38deg)) scale(var(--sc, 1)); transition: transform .12s linear; }
+  .stack.glide { transition: transform .9s cubic-bezier(.2,.8,.2,1); }
+
+  .slab { position: absolute; inset: 0; border-radius: 22px; transform-style: preserve-3d;
+    transform: translateZ(calc(var(--i) * var(--gap, 78px)));
+    transition: transform .9s cubic-bezier(.2,.8,.2,1);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--c) 34%, rgba(8,14,36,.82)), rgba(8,14,36,.72));
+    border: 2px solid color-mix(in srgb, var(--c) 70%, transparent);
+    box-shadow: 0 0 0 1px rgba(255,255,255,.05) inset, 0 30px 60px rgba(0,0,0,.45);
+    padding: 22px 26px; display: flex; flex-direction: column; gap: 12px; cursor: pointer; }
+  .slab.dim { opacity: .62; }
+  .slab.on { border-color: var(--amber); box-shadow: 0 0 40px rgba(255,194,26,.55), 0 30px 60px rgba(0,0,0,.45); }
+  .slab h3 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: .2px; transform: translateZ(8px); }
+  .slab .tag { font-size: 13px; color: var(--mut); transform: translateZ(8px); margin-top: -8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 9px; transform-style: preserve-3d; }
+  .chip { transform: translateZ(18px); background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.28); border-radius: 10px; padding: 7px 12px; font-size: 14px; font-weight: 600; box-shadow: 0 10px 16px rgba(0,0,0,.35); }
+  .chip.hl { background: var(--amber); color: #1b1300; border-color: transparent; }
+
+  /* data flow beam */
+  .beam { position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; transform-style: preserve-3d; transform: translateZ(0); pointer-events: none; opacity: 0; transition: opacity .4s; }
+  .flow .beam { opacity: 1; }
+  .beam::before { content: ""; position: absolute; left: -2px; top: -2px; width: 4px; height: 4px; background: rgba(255,255,255,.35); transform-origin: bottom; transform: scaleY(1); }
+  .pkt { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle, #fff, var(--amber) 55%, transparent 70%); box-shadow: 0 0 22px var(--amber);
+    animation: rise 4.2s linear infinite; animation-delay: var(--d); }
+  @keyframes rise { from { transform: translateZ(0); opacity: 0; } 8% { opacity: 1; } 92% { opacity: 1; } to { transform: translateZ(calc(6 * var(--gap, 78px))); opacity: 0; } }
+
+  /* right: detail panel */
+  .right { padding: 28px 26px; border-left: 1px solid var(--line); background: rgba(5,10,28,.55); overflow: auto; }
+  .right h2 { margin: 0 0 4px; font-size: 24px; }
+  .right .role { color: var(--mut); margin: 0 0 14px; font-size: 14px; line-height: 1.5; }
+  .right h4 { margin: 16px 0 6px; font-size: 13px; color: var(--amber); font-weight: 600; }
+  .right ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.55; }
+  .right code { background: rgba(255,255,255,.1); padding: 1px 6px; border-radius: 6px; font-size: 12.5px; }
+  .meta { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--mut); }
+
+  @media (max-width: 1000px) { .wrap { grid-template-columns: 1fr; grid-template-rows: auto 56vh auto; overflow: auto; } html, body { overflow: auto; } .right { border-left: 0; } }
+  @media (prefers-reduced-motion: reduce) { .pkt { animation: none; } .slab, .stack.glide { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside class="left">
+    <div class="logo"><img src="../../assets/img/logo-dark.png" alt="AirPoint"></div>
+    <div>
+      <h1>3D Framework &amp; Architecture</h1>
+      <p class="sub">Seven layers take a webcam frame and turn it into a click, a double-click, a right-click or a drag. Select a layer to inspect it.</p>
+    </div>
+    <div class="controls" role="group" aria-label="View controls">
+      <button id="bExplode" aria-pressed="false">Explode view</button>
+      <button id="bFlow" aria-pressed="true">Data flow</button>
+      <button id="bSpin" aria-pressed="false">Auto-rotate</button>
+      <button id="bReset">Reset view</button>
+    </div>
+    <div class="legend" id="legend" role="list" aria-label="Layers, top to bottom"></div>
+    <div class="hint">Drag to rotate · scroll to zoom · arrow keys step through layers</div>
+  </aside>
+
+  <main class="stage" id="stage" aria-label="Interactive 3D model of the AirPoint architecture">
+    <div class="rig"><div class="stack glide" id="stack"></div></div>
+  </main>
+
+  <aside class="right" id="panel" aria-live="polite"></aside>
+</div>
+
+<script>
+/* Layers, bottom (0) to top (6). The interaction engine is the highlighted layer. */
+const LAYERS = [
+  { id: 'host', name: 'Host & runtime', tag: 'Where AirPoint runs', c: '#64748b',
+    chips: ['Chrome / Edge', 'PHP 8 · WAMP', 'localhost only', 'Electron shell (optional)'],
+    role: 'AirPoint is a web application. It runs in any modern Chromium browser, served by PHP on your own machine. An optional Electron shell lets the same engine drive the real desktop pointer.',
+    tech: ['Browser: getUserMedia, WebGL / WASM, File System Access API', 'Server: PHP 8 (WAMP, XAMPP, php -S)', 'No database, no accounts, no cloud: frames never leave the machine'],
+    files: ['index.php', 'config.php'], num: 'Zero dependencies to install beyond PHP' },
+  { id: 'svc', name: 'Local services', tag: 'Safe doors to the outside world', c: '#0ea5a4',
+    chips: ['proxy.php', 'files.php', 'data.php', 'lib/guard.php', 'airpoint-bridge.js'],
+    role: 'Browsers cannot read your folders or other websites by themselves. Small PHP services do it on request, and every one is guarded so only your own machine can use them.',
+    tech: ['proxy.php: fetches a page, strips scripts, so AirPoint can read its DOM', 'files.php: read-only folder listing, photo thumbnails, music search and previews (Range requests for media)', 'data.php: settings, calibration, notes and tasks in one JSON file (atomic writes, validated, localStorage fallback)', 'guard.php: localhost peer + Host check + Sec-Fetch-Site (stops DNS rebinding and cross-site calls)', 'airpoint-bridge.js: lets pages you control receive gestures by postMessage'],
+    files: ['proxy.php', 'files.php', 'data.php', 'lib/guard.php', 'airpoint-bridge.js'], num: '3 independent request checks · files are read-only · data in data/airpoint.json' },
+  { id: 'perc', name: 'Perception', tag: 'Camera to landmarks', c: '#2f7bff',
+    chips: ['Webcam 640×480 @ 60', 'MediaPipe HandLandmarker', 'GPU → CPU fallback', '21 landmarks'],
+    role: 'The webcam feeds MediaPipe’s hand model, which returns 21 3D landmarks per frame. The newest frame is always used, and an older engine takes over if the new one cannot load.',
+    tech: ['Tasks Vision (GPU delegate) with automatic CPU fallback', 'Legacy Hands library as a second fallback', 'requestVideoFrameCallback keeps latency to a single frame'],
+    files: ['assets/js/hand-tracking.js'], num: '≈ 10–20 ms inference per frame on a typical laptop GPU' },
+  { id: 'sig', name: 'Signal processing', tag: 'Making shaky data trustworthy', c: '#6366f1',
+    chips: ['Palm-length units', 'One-Euro filter', 'Pose classifier', '700 ms position history'],
+    role: 'Raw landmarks jitter. Distances are measured in palm lengths so they work at any distance from the camera, the cursor is steadied by a One-Euro filter, and the hand pose is classified.',
+    tech: ['Pose: point · two fingers · fist · open palm (with hold times to avoid flicker)', 'Pinch ratios: thumb↔index and thumb↔middle ÷ palm length', 'History buffer lets a click “rewind” 130 ms to where you aimed'],
+    files: ['assets/js/hand-tracking.js'], num: 'Pinch threshold 0.30 palm lengths · release at 1.4× (hysteresis)' },
+  { id: 'eng', name: 'Interaction engine', tag: 'Pinch language → mouse actions', c: '#ffc21a', hl: true,
+    chips: ['ClickEngine state machine', 'Click', 'Double-click', 'Right-click', 'Drag', 'Click shield', 'Magnetic snap'],
+    role: 'The heart of AirPoint. A small, DOM-free state machine turns pinch distances into the same actions a mouse gives you. It is unit tested and can be reused in any project.',
+    tech: ['Index pinch: click · two quick pinches: double-click · pinch, hold, move: drag', 'Middle pinch: right-click (context menu)', 'Debounce (30 ms), hysteresis (1.4×), cooldown (70 ms) remove false clicks', 'Click shield stops the second click of a double-click from hitting a freshly opened window'],
+    files: ['assets/js/click-engine.js', 'assets/js/main.js', 'tests/click-engine.test.js'], num: '13 automated tests · state machine: idle → down → drag / mid → idle' },
+  { id: 'app', name: 'Application layer', tag: 'Windows, menus and tools', c: '#a855f7',
+    chips: ['Window manager', 'Context menu', 'Browser', 'Files', 'Photos', 'Music', 'Whiteboard', 'Timer', 'Tasks', 'Trainer', '+4 more'],
+    role: 'Fourteen apps share one window manager and one context menu. Photos and Music play your real folders. Apps declare what they react to with data attributes, so a new tool is one small file.',
+    tech: ['data-act / data-dbl / data-ctx attributes route click, double-click and right-click', 'Apps register drag handlers (whiteboard draws the moment you pinch)', 'On-screen keyboard shared by Notes, Tasks and the Browser'],
+    files: ['assets/js/apps.js', 'assets/js/tools.js', 'assets/js/browser-app.js', 'assets/js/files-app.js', 'assets/js/media-apps.js'], num: '14 apps · 1 registry' },
+  { id: 'ui', name: '3D glass interface', tag: 'What you see', c: '#22d3ee',
+    chips: ['Perspective desktop', 'Live HUD', 'Cursor states', 'Hot-target lift'],
+    role: 'A perspective desktop of glass tiles. The cursor ring shows what is happening: amber while pinching, blue for right-click, green while dragging, and a shrinking ring as you close your fingers.',
+    tech: ['CSS 3D transforms, no WebGL needed', 'Live pinch meter shows how close you are to a click', 'Dark and light themes (auto, light or dark) with a theme-aware logo', 'Respects reduced-motion and works on touch and mouse'],
+    files: ['assets/css/style.css', 'index.php'], num: 'Palette from the logo: blue #2f7bff · amber #ffc21a · transparent logo' }
+];
+
+const $ = s => document.querySelector(s);
+const stack = $('#stack'), panel = $('#panel'), legend = $('#legend');
+let sel = 4;
+
+stack.innerHTML = LAYERS.map((L, i) => `
+  <section class="slab" data-i="${i}" style="--i:${i};--c:${L.c}" tabindex="-1" aria-label="${L.name}">
+    <h3>${L.name}</h3><div class="tag">${L.tag}</div>
+    <div class="chips">${L.chips.map((c, k) => `<span class="chip ${L.hl && k === 0 ? 'hl' : ''}">${c}</span>`).join('')}</div>
+  </section>`).join('') +
+  `<div class="beam" id="beam">${[0, 1.4, 2.8].map(d => `<i class="pkt" style="--d:${d}s"></i>`).join('')}</div>`;
+
+legend.innerHTML = LAYERS.map((L, i) => ({ L, i })).reverse().map(({ L, i }) =>
+  `<button class="li" role="listitem" data-i="${i}" style="--c:${L.c}"><i></i>${L.name}</button>`).join('');
+
+function show(i) {
+  sel = (i + LAYERS.length) % LAYERS.length;
+  const L = LAYERS[sel];
+  document.querySelectorAll('.slab').forEach(s => { s.classList.toggle('on', +s.dataset.i === sel); s.classList.toggle('dim', +s.dataset.i !== sel); });
+  document.querySelectorAll('.li').forEach(b => b.classList.toggle('on', +b.dataset.i === sel));
+  panel.innerHTML = `<h2>${L.name}</h2><p class="role">${L.role}</p>
+    <h4>How it works</h4><ul>${L.tech.map(t => `<li>${t}</li>`).join('')}</ul>
+    <h4>Source files</h4><ul>${L.files.map(f => `<li><code>${f}</code></li>`).join('')}</ul>
+    <div class="meta">${L.num}</div>`;
+}
+stack.addEventListener('click', e => { const s = e.target.closest('.slab'); if (s && !moved) show(+s.dataset.i); });
+legend.addEventListener('click', e => { const b = e.target.closest('.li'); if (b) show(+b.dataset.i); });
+addEventListener('keydown', e => { if (e.key === 'ArrowUp') { e.preventDefault(); show(sel + 1); } if (e.key === 'ArrowDown') { e.preventDefault(); show(sel - 1); } });
+
+/* view: drag to rotate, wheel to zoom */
+const view = { rx: 58, rz: -38, sc: 0.82 };
+const apply = () => { stack.style.setProperty('--rx', view.rx + 'deg'); stack.style.setProperty('--rz', view.rz + 'deg'); stack.style.setProperty('--sc', view.sc); };
+let drag = null, moved = false;
+const stage = $('#stage');
+stage.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, rx: view.rx, rz: view.rz }; moved = false; stack.classList.remove('glide'); stage.classList.add('drag'); stage.setPointerCapture(e.pointerId); });
+stage.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+  view.rz = drag.rz + dx * 0.4; view.rx = Math.max(15, Math.min(85, drag.rx - dy * 0.3)); apply();
+});
+const end = () => { drag = null; stage.classList.remove('drag'); setTimeout(() => { moved = false; }, 0); };
+stage.addEventListener('pointerup', end); stage.addEventListener('pointercancel', end);
+stage.addEventListener('wheel', e => { e.preventDefault(); view.sc = Math.max(0.4, Math.min(1.6, view.sc - e.deltaY * 0.001)); stack.classList.remove('glide'); apply(); }, { passive: false });
+
+/* buttons */
+const toggle = (id, fn) => { const b = $(id); b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); fn(on); }); };
+toggle('#bExplode', on => document.documentElement.style.setProperty('--gap', on ? '106px' : '78px'));
+toggle('#bFlow', on => document.body.classList.toggle('flow', on));
+let spin = 0;
+toggle('#bSpin', on => { cancelAnimationFrame(spin); if (on) { stack.classList.remove('glide'); (function loop() { view.rz += 0.25; apply(); spin = requestAnimationFrame(loop); })(); } });
+$('#bReset').addEventListener('click', () => { cancelAnimationFrame(spin); $('#bSpin').setAttribute('aria-pressed', false); stack.classList.add('glide'); Object.assign(view, { rx: 58, rz: -38, sc: 0.82 }); apply(); });
+
+/* the gap variable must be visible to .slab and .pkt: set it on the root */
+document.documentElement.style.setProperty('--gap', '78px');
+document.body.classList.add('flow');
+apply(); show(4);
+</script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "airpoint",
+  "version": "2.0.0",
+  "description": "Touchless gesture control: point, click, double-click, right-click, drag, scroll and zoom with a webcam.",
+  "author": "Dosumu Ololade",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "php -S localhost:8000"
+  }
+}

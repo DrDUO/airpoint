@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="author" content="Dosumu Ololade">
+<title>AirPoint · 3D interface with interaction</title>
+<link rel="icon" type="image/png" href="../../assets/img/favicon.png">
+<style>
+  :root { color-scheme: dark; --amber: #ffc21a; --blue: #2f7bff; --mut: #9aa6cf; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #050a1c; color: #eef2ff; font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: -1;
+    background: radial-gradient(1000px 700px at 20% 10%, rgba(10,79,209,.5), transparent 60%), radial-gradient(800px 600px at 90% 95%, rgba(255,194,26,.2), transparent 60%); }
+  header { position: absolute; left: 48px; top: 36px; display: flex; align-items: center; gap: 22px; z-index: 5; }
+  .logo img { height: 52px; display: block; }
+  h1 { margin: 0; font-size: 32px; letter-spacing: -.5px; } header p { margin: 4px 0 0; color: var(--mut); font-size: 15px; }
+  .scene { position: absolute; inset: 0; perspective: 2200px; perspective-origin: 50% 40%; }
+  .floor { position: absolute; left: 50%; bottom: -10%; width: 190%; height: 70%; transform: translateX(-50%) rotateX(72deg);
+    background: linear-gradient(rgba(47,123,255,.0), rgba(47,123,255,.12)), repeating-linear-gradient(90deg, rgba(255,255,255,.07) 0 1px, transparent 1px 90px), repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 1px, transparent 1px 90px); }
+  .card { margin: 0; position: absolute; width: 640px; border-radius: 18px; overflow: hidden; border: 1px solid rgba(255,255,255,.22); background: #07102a;
+    box-shadow: 0 50px 90px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.04); transform-style: preserve-3d; }
+  .card img { display: block; width: 100%; }
+  .a { left: 3.5%;  top: 26%; transform: rotateY(22deg) rotateX(3deg) translateZ(-60px); }
+  .b { left: 50%; margin-left: -400px; top: 30%; transform: translateZ(140px); width: 800px; z-index: 3; }
+  .c { right: 3.5%; top: 26%; transform: rotateY(-22deg) rotateX(3deg) translateZ(-60px); }
+  .chip { position: absolute; z-index: 6; padding: 10px 16px; border-radius: 99px; font-weight: 700; font-size: 17px; background: rgba(8,14,36,.92); border: 2px solid var(--c); color: #fff; box-shadow: 0 10px 30px rgba(0,0,0,.5), 0 0 24px color-mix(in srgb, var(--c) 50%, transparent); }
+  .chip small { display: block; font-weight: 500; font-size: 12.5px; color: var(--mut); margin-top: 2px; }
+  .k1 { --c: #ffc21a; left: 7%; top: 74%; } .k2 { --c: #fff; left: 29%; top: 86%; } .k3 { --c: #2f7bff; left: 52%; top: 86%; } .k4 { --c: #34d399; left: 74%; top: 74%; }
+  footer { position: absolute; left: 0; right: 0; bottom: 14px; text-align: center; color: var(--mut); font-size: 13px; z-index: 6; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><img src="../../assets/img/logo-dark.png" alt="AirPoint"></div>
+  <div><h1>The 3D interface, driven by your hand</h1><p>Perspective desktop · live pinch meter · cursor that changes with the gesture</p></div>
+</header>
+<div class="scene">
+  <div class="floor"></div>
+  <figure class="card a"><img src="../screenshots/02-right-click-menu.png" alt="Right-click menu on an app tile"></figure>
+  <figure class="card b"><img src="../screenshots/03-files-explorer.png" alt="Files explorer with preview"></figure>
+  <figure class="card c"><img src="../screenshots/05-gesture-trainer.png" alt="Gesture trainer with live meters"></figure>
+  <div class="chip k1">Pinch thumb + index<small>Click · twice = double-click</small></div>
+  <div class="chip k2">Pinch, hold, move<small>Drag windows, draw on the board</small></div>
+  <div class="chip k3">Pinch thumb + middle<small>Right-click menu</small></div>
+  <div class="chip k4">Two fingers<small>Scroll and zoom</small></div>
+</div>
+<footer>AirPoint · © 2026 · Powered by DUO</footer>
+</body>
+</html>
