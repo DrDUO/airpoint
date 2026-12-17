@@ -31,7 +31,7 @@ Details, thresholds and the state machine are in [docs/GESTURES.md](docs/GESTURE
 You need PHP 8+ (WAMP, XAMPP, or `php -S`) and a Chromium-based browser (Chrome or Edge recommended).
 
 ```bash
-git clone <your-repo-url> airpoint
+git clone <https://github.com/DrDUO/airpoint/> airpoint
 cd airpoint
 php -S localhost:8000          # or copy the folder into WAMP's www directory
 ```
