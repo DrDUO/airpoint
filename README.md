@@ -170,4 +170,4 @@ The click engine is DOM-free, so it is tested with synthetic pinch frames: click
 
 ## Author
 
-© AirPoint · Dosumu Ololade · Powered by [DUO](https://dosumuololade.netlify.app)
+© AirPoint · Dosumu Ololade · Powered by [DUO](https://dosumuololade.netlify.app) All Rights Reserved.
